@@ -13,7 +13,7 @@ import (
 	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/version"
-	"github.com/ribbybibby/ssl_exporter/v2/config"
+	"github.com/vorlon001/ssl_exporter/config"
 )
 
 var userAgent = fmt.Sprintf("SSLExporter/%s", version.Version)

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"log/slog"
 
 	"github.com/alecthomas/kingpin/v2"
 	"github.com/go-kit/log"
@@ -14,16 +15,30 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	versioncollector "github.com/prometheus/client_golang/prometheus/collectors/version"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/prometheus/common/promlog"
-	promlogflag "github.com/prometheus/common/promlog/flag"
+	"github.com/prometheus/common/promslog"
+	promlogflag "github.com/prometheus/common/promslog/flag"
 	"github.com/prometheus/common/version"
-	"github.com/ribbybibby/ssl_exporter/v2/config"
-	"github.com/ribbybibby/ssl_exporter/v2/prober"
+	"github.com/vorlon001/ssl_exporter/config"
+	"github.com/vorlon001/ssl_exporter/prober"
 )
 
 const (
 	namespace = "ssl"
 )
+
+// SlogAdapter реализует интерфейс ://github.com
+type SlogAdapter struct {
+	l *slog.Logger
+}
+
+// Log преобразует вызов go-kit в вызов slog.
+// go-kit передает данные как (key1, value1, key2, value2...)
+func (a SlogAdapter) Log(keyvals ...interface{}) error {
+	// В простейшем виде отправляем всё как Info. 
+	// slog сам разберется с парами ключ-значение в variadic аргументах.
+	a.l.Info("output from go-kit", keyvals...)
+	return nil
+}
 
 func probeHandler(logger log.Logger, w http.ResponseWriter, r *http.Request, conf *config.Config) {
 	moduleName := r.URL.Query().Get("module")
@@ -125,7 +140,7 @@ func main() {
 		metricsPath   = kingpin.Flag("web.metrics-path", "Path under which to expose metrics").Default("/metrics").String()
 		probePath     = kingpin.Flag("web.probe-path", "Path under which to expose the probe endpoint").Default("/probe").String()
 		configFile    = kingpin.Flag("config.file", "SSL exporter configuration file").Default("").String()
-		promlogConfig = promlog.Config{}
+		promlogConfig = promslog.Config{}
 		err           error
 	)
 
@@ -134,7 +149,8 @@ func main() {
 	kingpin.HelpFlag.Short('h')
 	kingpin.Parse()
 
-	logger := promlog.New(&promlogConfig)
+//	logger := promslog.New(&promlogConfig)
+	logger := SlogAdapter{l: promslog.New(&promlogConfig)}
 
 	conf := config.DefaultConfig
 	if *configFile != "" {
